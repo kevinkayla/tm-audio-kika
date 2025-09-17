@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Teachable Machine - Audio Model</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      margin: 30px;
+    }
+    button {
+      font-size: 18px;
+      padding: 10px 20px;
+      border-radius: 8px;
+      border: none;
+      background-color: #4CAF50;
+      color: white;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #45a049;
+    }
+    #label-container div {
+      font-size: 18px;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <h2>🎙️ Teachable Machine Audio Model</h2>
+  <button type="button" onclick="init()">Start</button>
+  <div id="label-container"></div>
+
+  <!-- TensorFlow.js dan Speech Commands -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/speech-commands@0.4.0/dist/speech-commands.min.js"></script>
+
+  <script type="text/javascript">
+    // Ganti dengan link model kamu dari Teachable Machine
+    const URL = "https://teachablemachine.withgoogle.com/models/MHc5GJaEo/";
+
+    async function createModel() {
+      const checkpointURL = URL + "model.json"; // model topology
+      const metadataURL = URL + "metadata.json"; // model metadata
+
+      const recognizer = speechCommands.create(
+        "BROWSER_FFT", // fourier transform type
+        undefined,     // speech commands vocabulary feature
+        checkpointURL,
+        metadataURL
+      );
+
+      // pastikan model dan metadata sudah termuat
+      await recognizer.ensureModelLoaded();
+      return recognizer;
+    }
+
+    async function init() {
+      const recognizer = await createModel();
+      const classLabels = recognizer.wordLabels(); // ambil label kelas
+      const labelContainer = document.getElementById("label-container");
+
+      // siapkan container sesuai jumlah kelas
+      labelContainer.innerHTML = "";
+      for (let i = 0; i < classLabels.length; i++) {
+        labelContainer.appendChild(document.createElement("div"));
+      }
+
+      recognizer.listen(result => {
+        const scores = result.scores; // probability tiap kelas
+        for (let i = 0; i < classLabels.length; i++) {
+          const classPrediction = classLabels[i] + ": " + scores[i].toFixed(2);
+          labelContainer.childNodes[i].innerHTML = classPrediction;
+        }
+      }, {
+        includeSpectrogram: true,
+        probabilityThreshold: 0.75,
+        invokeCallbackOnNoiseAndUnknown: true,
+        overlapFactor: 0.50
+      });
+    }
+  </script>
+</body>
+</html>
